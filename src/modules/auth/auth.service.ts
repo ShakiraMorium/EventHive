@@ -1,8 +1,6 @@
 import bcrypt from "bcrypt";
+import jwt, { type SignOptions } from "jsonwebtoken";
 
-import jwt, {
-  type SignOptions,
-} from "jsonwebtoken";
 
 import { pool } from "../../config/db.js";
 
@@ -76,9 +74,7 @@ export const signupUser = async (
       role
     )
 
-    VALUES ($1, $2, $3, $4)
-
-    RETURNING
+    VALUES ($1, $2, $3, $4)RETURNING
       id,
       name,
       email,
@@ -154,16 +150,19 @@ export const loginUser = async (
 
   // Generate JWT
 
-  const token = jwt.sign(
-    {
-      id: user.id,
-      role: user.role,
-    },
-    env.JWT_SECRET,
-    {
-      expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
-    }
-  );
+ const signOptions: SignOptions = {
+  expiresIn: env.JWT_EXPIRES_IN as NonNullable<SignOptions["expiresIn"]>,
+  algorithm: "HS256",
+};
+
+const token = jwt.sign(
+  {
+    id: user.id,
+    role: user.role,
+  },
+  env.JWT_SECRET,
+  signOptions
+);
 
   // Return exact response data structure
 

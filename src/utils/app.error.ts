@@ -6,7 +6,7 @@ export interface IValidationError {
 export class AppError extends Error {
   public statusCode: number;
 
-  public errors?: IValidationError[];
+  public errors: IValidationError[] | undefined;
 
   constructor(
     statusCode: number,
@@ -16,10 +16,7 @@ export class AppError extends Error {
     super(message);
 
     this.statusCode = statusCode;
-
     this.errors = errors;
-
-    this.name = "AppError";
 
     Error.captureStackTrace(this, this.constructor);
   }

@@ -1,68 +1,36 @@
+
 import type {
   Request,
   Response,
   NextFunction,
   RequestHandler,
-} from "express";
+} from 'express';
 
-import type { ZodType } from "zod";
-
-interface IValidationTarget {
-  body?: ZodType;
-  params?: ZodType;
-  query?: ZodType;
-}
+import type { ZodType } from 'zod';
 
 export const validate = (
-  schemas: IValidationTarget
+  schema: ZodType
 ): RequestHandler => {
-
   return (
     req: Request,
     res: Response,
     next: NextFunction
   ): void => {
+    const result = schema.safeParse({
+      body: req.body,
+      params: req.params,
+      query: req.query,
+    });
 
-    const errors: {
-      field: string;
-      message: string;
-    }[] = [];
-
-    const targets = [
-      { name: "body", schema: schemas.body, value: req.body },
-      { name: "params", schema: schemas.params, value: req.params },
-      { name: "query", schema: schemas.query, value: req.query },
-    ];
-
-    for (const target of targets) {
-
-      if (!target.schema) continue;
-
-      const result = target.schema.safeParse(target.value);
-
-      if (!result.success) {
-
-        for (const issue of result.error.issues) {
-
-          errors.push({
-            field: [
-              target.name,
-              ...issue.path.map(String),
-            ].join("."),
-            message: issue.message,
-          });
-
-        }
-
-      }
-
-    }
-
-    if (errors.length > 0) {
+    if (!result.success) {
+      const errors = result.error.issues.map((issue) => ({
+        field: issue.path.map(String).join('.'),
+        message: issue.message,
+      }));
 
       res.status(400).json({
         success: false,
-        message: "Validation Error",
+        message: 'Validation Error',
         errors,
       });
 
@@ -70,7 +38,5 @@ export const validate = (
     }
 
     next();
-
   };
-
 };

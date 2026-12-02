@@ -3,9 +3,7 @@ import type {
   Response,
 } from "express";
 
-import {
-  signupUser,
-  loginUser,
+import {signupUser,loginUser,
 } from "./auth.service.js";
 
 import { asyncHandler } from "../../utils/asyncHandler.js";

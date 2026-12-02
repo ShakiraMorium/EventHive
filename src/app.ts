@@ -13,7 +13,7 @@ import authRoutes from "./modules/auth/auth.route.js";
 import eventRoutes from "./modules/events/event.route.js";
 
 import bookingRoutes from "./modules/bookings/booking.route.js";
-
+import { initDB } from "./config/db.js";
 // Import error handler
 
 import { globalErrorHandler } from "./middleware/error.middleware.js";
@@ -37,11 +37,17 @@ app.use(express.json());
 
 // 3. URL Encoded Body Parser
 
-app.use(express.urlencoded({
-  extended: true,
-}));
+app.use(express.urlencoded({extended: true,}));
 
-
+// Initialize database before handling API requests
+app.use(async (_req, _res, next) => {
+  try {
+    await initDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 // 4. Root Route
 
 app.get("/", (req: Request, res: Response) => {
@@ -59,28 +65,31 @@ app.get("/", (req: Request, res: Response) => {
 
 // 5. Authentication Routes
 
-app.use(
-  "/api/v1/auth",
-  authRoutes
-);
+app.use("/api/v1/auth",authRoutes);
 
 
 // 6. Event Routes
 
-app.use(
-  "/api/v1/events",
-  eventRoutes
-);
+app.use("/api/v1/events", eventRoutes);
 
 
 // 7. Booking Routes
 
-app.use(
-  "/api/v1/bookings",
-  bookingRoutes
-);
+app.use("/api/v1/bookings",bookingRoutes);
 
+app.get("/", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Welcome to EventHive API",
+  });
+});
 
+app.get("/health", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "EventHive API is running",
+  });
+});
 // 8. Not Found Handler
 
 app.use(
@@ -91,8 +100,7 @@ app.use(
   ) => {
 
     next(
-      new AppError(
-        404,
+      new AppError( 404,
         `Route ${req.originalUrl} not found`
       )
     );

@@ -1,52 +1,21 @@
-import express from "express";
-
-import authRoutes from "./modules/auth/auth.route.js";
-import eventRoutes from "./modules/events/event.route.js";
-import bookingRoutes from "./modules/bookings/booking.route.js";
+import app from "./app.js";
 
 import { env } from "./config/env.js";
 import { initDB, pool } from "./config/db.js";
 
-const app = express();
-
-// ========================================
-// MIDDLEWARE
-// ========================================
-
-// Parse JSON requests
-app.use(express.json());
-
-// Parse URL-encoded requests
-app.use(express.urlencoded({ extended: true }));
-
-// ========================================
-// ROUTES
-// ========================================
-
-app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/events", eventRoutes);
-app.use("/api/v1/bookings", bookingRoutes);
-
-// ========================================
-// START SERVER
-// ========================================
-
 const startServer = async (): Promise<void> => {
   try {
-    // 1. Initialize database
+    // Initialize database
     await initDB();
 
-    // 2. Start Express server
+    // Start local Express server
     const server = app.listen(env.PORT, () => {
       console.log(
-        `EventHive server running on http://localhost: ${env.PORT}`
+        `EventHive server running on http://localhost:${env.PORT}`
       );
     });
 
-    // ========================================
-    // GRACEFUL SHUTDOWN
-    // ========================================
-
+    // Graceful shutdown
     const shutdown = async () => {
       console.log("Shutting down EventHive...");
 
@@ -70,7 +39,6 @@ const startServer = async (): Promise<void> => {
       });
     };
 
-    // Listen for termination signals
     process.on("SIGINT", shutdown);
     process.on("SIGTERM", shutdown);
 
@@ -82,9 +50,5 @@ const startServer = async (): Promise<void> => {
     process.exit(1);
   }
 };
-
-// ========================================
-// EXECUTE SERVER
-// ========================================
 
 startServer();

@@ -13,7 +13,7 @@ pool.on("error", (error: Error) => {
   console.error("Unexpected database error:", error.message);
 });
 
-export const initDB = async (): Promise<void> => {
+const initializeDB = async (): Promise<void> => {
   try {
     // 1. Users table
 
@@ -197,4 +197,16 @@ export const initDB = async (): Promise<void> => {
     console.error("Database initialization failed:", error);
     throw error;
   }
+};
+let initializationPromise: Promise<void> | null = null;
+
+export const initDB = (): Promise<void> => {
+  if (!initializationPromise) {
+    initializationPromise = initializeDB().catch((error) => {
+      initializationPromise = null;
+      throw error;
+    });
+  }
+
+  return initializationPromise;
 };

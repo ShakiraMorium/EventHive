@@ -497,7 +497,3 @@ The development work covered in this README includes:
 - Development and API testing workflow using Postman.
 
 Update this section as additional implementation, testing, or deployment work is completed.
-'''
-path = Path("/mnt/data/README.md")
-path.write_text(content, encoding="utf-8")
-print(f"Created {path} ({len(content.splitlines())} lines)")

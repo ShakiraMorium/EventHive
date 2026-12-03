@@ -161,34 +161,49 @@ const initializeDB = async (): Promise<void> => {
     // 6. Users timestamp trigger
 
     await pool.query(`
-      DROP TRIGGER IF EXISTS users_updated_at_trigger ON users;
-
-      CREATE TRIGGER users_updated_at_trigger
-      BEFORE UPDATE ON users
-      FOR EACH ROW
-      EXECUTE FUNCTION update_updated_at_column();
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_trigger WHERE tgname = 'users_updated_at_trigger'
+        ) THEN
+          CREATE TRIGGER users_updated_at_trigger
+          BEFORE UPDATE ON users
+          FOR EACH ROW
+          EXECUTE FUNCTION update_updated_at_column();
+        END IF;
+      END $$;
     `);
 
     // 7. Events timestamp trigger
 
     await pool.query(`
-      DROP TRIGGER IF EXISTS events_updated_at_trigger ON events;
-
-      CREATE TRIGGER events_updated_at_trigger
-      BEFORE UPDATE ON events
-      FOR EACH ROW
-      EXECUTE FUNCTION update_updated_at_column();
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_trigger WHERE tgname = 'events_updated_at_trigger'
+        ) THEN
+          CREATE TRIGGER events_updated_at_trigger
+          BEFORE UPDATE ON events
+          FOR EACH ROW
+          EXECUTE FUNCTION update_updated_at_column();
+        END IF;
+      END $$;
     `);
 
     // 8. Bookings timestamp trigger
 
     await pool.query(`
-      DROP TRIGGER IF EXISTS bookings_updated_at_trigger ON bookings;
-
-      CREATE TRIGGER bookings_updated_at_trigger
-      BEFORE UPDATE ON bookings
-      FOR EACH ROW
-      EXECUTE FUNCTION update_updated_at_column();
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_trigger WHERE tgname = 'bookings_updated_at_trigger'
+        ) THEN
+          CREATE TRIGGER bookings_updated_at_trigger
+          BEFORE UPDATE ON bookings
+          FOR EACH ROW
+          EXECUTE FUNCTION update_updated_at_column();
+        END IF;
+      END $$;
     `);
 
     console.log("EventHive database initialized successfully");

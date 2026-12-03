@@ -19,6 +19,8 @@ const startServer = async (): Promise<void> => {
     const shutdown = async () => {
       console.log("Shutting down EventHive...");
 
+      server.closeIdleConnections?.();
+
       server.close(async (error) => {
         if (error) {
           console.error("Server shutdown error:", error);
@@ -51,4 +53,8 @@ const startServer = async (): Promise<void> => {
   }
 };
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

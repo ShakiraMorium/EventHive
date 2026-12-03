@@ -1,164 +1,87 @@
-import bcrypt from "bcrypt";
-import jwt, { type SignOptions } from "jsonwebtoken";
-
 import { pool } from "../../config/db.js";
-import { env } from "../../config/env.js";
 import { AppError } from "../../utils/app.error.js";
+import { jwtHelpers } from "../../utils/jwtHelpers.js";
+import { passwordHelpers } from "../../utils/passwordHelpers.js";
+import type { IRegisterPayload, IUser } from "./auth.interface.js";
 
-import type { UserRole } from "../../types/express.db.js";
+const register = async (payload: IRegisterPayload) => {
+  const name = payload.name.trim();
+  const email = payload.email.trim().toLowerCase();
+  const role = payload.role ?? "attendee";
 
-interface ISignupPayload {
-  name: string;
-  email: string;
-  password: string;
-  role?: UserRole;
-}
-
-interface ILoginPayload {
-  email: string;
-  password: string;
-}
-
-// ========================================
-// USER REGISTRATION
-// ========================================
-
-export const signupUser = async (
-  payload: ISignupPayload
-) => {
-  const {
-    name,
-    email,
-    password,
-    role = "attendee",
-  } = payload;
-
-  // 1. Check whether email already exists
-  const existingUser = await pool.query(
-    `
-    SELECT id FROM users
-    WHERE email = $1
-    `,
+  const existing = await pool.query<{ id: number }>(
+    "SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
     [email]
   );
 
-  if (existingUser.rows.length > 0) {
-    throw new AppError(
-      409,
-      "Email already registered"
-    );
+  if (existing.rows.length > 0) {
+    throw new AppError(409, "Email already registered");
   }
 
-  // 2. Hash password
-  const hashedPassword = await bcrypt.hash(
-    password,
-    12
-  );
+  const hashedPassword = await passwordHelpers.hashPassword(payload.password);
 
-  // 3. Insert new user into database
-  const result = await pool.query(
-    `
-    INSERT INTO users (
-      name,
-      email,
-      password,
-      role
-    )
-    VALUES ($1, $2, $3, $4)
-    RETURNING
-      id,
-      name,
-      email,
-      role,
-      created_at,
-      updated_at
-    `,
-    [
-      name,
-      email,
-      hashedPassword,
-      role,
-    ]
-  );
+  try {
+    const result = await pool.query<Omit<IUser, "password">>(
+      `INSERT INTO users (name, email, password, role)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, name, email, role, created_at, updated_at`,
+      [name, email, hashedPassword, role]
+    );
 
-  // 4. Return registered user
-  return result.rows[0];
+    return result.rows[0];
+  } catch (error: unknown) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "23505"
+    ) {
+      throw new AppError(409, "Email already registered");
+    }
+
+    throw error;
+  }
 };
 
-// ========================================
-// USER LOGIN
-// ========================================
+const login = async (email: string, password: string) => {
+  const normalizedEmail = email.trim().toLowerCase();
 
-export const loginUser = async (
-  payload: ILoginPayload
-) => {
-  const { email, password } = payload;
-
-  // 1. Find user by email
-  const result = await pool.query(
-    `
-    SELECT
-      id,
-      name,
-      email,
-      password,
-      role
-    FROM users
-    WHERE email = $1
-    `,
-    [email]
+  const result = await pool.query<
+    Pick<IUser, "id" | "name" | "email" | "password" | "role">
+  >(
+    `SELECT id, name, email, password, role
+     FROM users
+     WHERE LOWER(email) = LOWER($1)
+     LIMIT 1`,
+    [normalizedEmail]
   );
-
-  // 2. Check whether user exists
-  if (result.rows.length === 0) {
-    throw new AppError(
-      401,
-      "Invalid email or password"
-    );
-  }
 
   const user = result.rows[0];
 
-  // 3. Compare submitted password with stored hash
-  const isPasswordMatched = await bcrypt.compare(
-    password,
-    user.password
-  );
-
-  if (!isPasswordMatched) {
-    throw new AppError(
-      401,
-      "Invalid email or password"
-    );
+  if (
+    !user ||
+    !(await passwordHelpers.comparePassword(password, user.password))
+  ) {
+    throw new AppError(401, "Invalid email or password");
   }
 
-  // 4. Generate JWT
-  const signOptions: SignOptions = {
-    expiresIn: env.JWT_EXPIRES_IN as NonNullable<
-      SignOptions["expiresIn"]
-    >,
-    algorithm: "HS256",
-  };
+  const token = jwtHelpers.generateToken({
+    id: user.id,
+    role: user.role,
+  });
 
-  const token = jwt.sign(
-    {
-      id: user.id,
-      role: user.role,
-    },
-    env.JWT_SECRET,
-    signOptions
-  );
-
-  // 5. Return login response
   return {
     token,
-     user: {
+    user: {
       id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
     },
-
   };
+};
 
+export const authService = {
+  register,
+  login,
 };

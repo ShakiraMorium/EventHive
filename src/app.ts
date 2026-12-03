@@ -40,7 +40,7 @@ app.use(express.json());
 app.use(express.urlencoded({extended: true,}));
 
 // Initialize database before handling API requests
-app.use(async (_req, _res, next) => {
+app.use("/api", async (_req, _res, next) => {
   try {
     await initDB();
     next();
@@ -48,18 +48,21 @@ app.use(async (_req, _res, next) => {
     next(error);
   }
 });
-// 4. Root Route
 
-app.get("/", (req: Request, res: Response) => {
+// 4. Root & Health Routes
 
+app.get("/", (_req: Request, res: Response) => {
   res.status(200).json({
-
     success: true,
-
     message: "Welcome to EventHive API",
-
   });
+});
 
+app.get("/health", (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    message: "EventHive API is running",
+  });
 });
 
 
@@ -77,19 +80,6 @@ app.use("/api/v1/events", eventRoutes);
 
 app.use("/api/v1/bookings",bookingRoutes);
 
-app.get("/", (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Welcome to EventHive API",
-  });
-});
-
-app.get("/health", (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "EventHive API is running",
-  });
-});
 // 8. Not Found Handler
 
 app.use(

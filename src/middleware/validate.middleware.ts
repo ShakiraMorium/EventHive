@@ -37,6 +37,12 @@ export const validate = (
       return;
     }
 
+    const parsed = result.data as { body?: unknown };
+
+    if (parsed.body !== undefined) {
+      req.body = parsed.body;
+    }
+
     next();
   };
 };

@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { auth } from "../../middleware/auth.middleware.js";
+import { auth, authenticate } from "../../middleware/auth.middleware.js";
 
 import { validate } from "../../middleware/validate.middleware.js";
 
@@ -32,7 +32,7 @@ router.post(
 
 router.get(
   "/",
-  auth(),
+  authenticate,
   getUserBookingsController
 );
 

@@ -1,8 +1,8 @@
 
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { env } from '../config/env';
-import { AppError } from '../utils/app.error';
+import { env } from '../config/env.js';
+import { AppError } from '../utils/app.error.js';
 
 // User roles
 export type Role = 'attendee' | 'organizer';
@@ -66,7 +66,7 @@ export const authorize =
       return next(new AppError(401, 'Authentication required'));
     }
 
-    if (!roles.includes(req.user.role)) {
+    if (roles.length > 0 && !roles.includes(req.user.role)) {
       return next(
         new AppError(403, 'You do not have permission to perform this action')
       );
